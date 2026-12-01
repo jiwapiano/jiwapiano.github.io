@@ -7,16 +7,39 @@
 <meta name="apple-mobile-web-app-title" content="ji·wa">
 <title>ji·wa · Rumah Kursus Piano</title>
 <style>
-html,body{margin:0;height:100%;background:#fbf4f4;overflow:hidden}
+html,body{margin:0;height:100%;background:#fbf4f4;overflow:hidden;font-family:system-ui,sans-serif}
 #app{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
 #ld{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:16px;
-font:600 16px system-ui,sans-serif;color:#a11b2b;background:linear-gradient(150deg,#cf2e3d,#a11b2b 60%,#7e1220);color:#fff}
+font:600 16px system-ui,sans-serif;background:linear-gradient(150deg,#cf2e3d,#a11b2b 60%,#7e1220);color:#fff}
 #ld a{color:#ffe1e3}
+#sh{position:fixed;inset:0;z-index:5;background:rgba(38,20,22,.6);display:none;align-items:flex-end;justify-content:center}
+#sh.on{display:flex}
+#sh .box{background:#fff;width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:18px 16px 22px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;max-height:92vh}
+#sh h2{margin:0;font-size:18px;color:#261416}
+#sh p{margin:0;font-size:13px;color:#6a5558}
+#sh img{width:100%;max-height:46vh;object-fit:contain;border-radius:14px;background:#f6ecec}
+#sh .pdf{padding:18px;border-radius:14px;background:#f6ecec;color:#6a5558;font-size:14px;text-align:center}
+#sh button,#sh a.b{display:block;width:100%;box-sizing:border-box;border:0;border-radius:14px;padding:14px;font:700 15px system-ui,sans-serif;text-align:center;text-decoration:none;cursor:pointer}
+#kirim{background:linear-gradient(150deg,#cf2e3d,#a11b2b);color:#fff}
+#simpan,#tutup{background:#fbf0f0;color:#a11b2b}
 </style>
 </head>
 <body>
 <div id="ld"><p>Membuka ji·wa…<br><small><a id="go" href="#">Ketuk di sini kalau tidak terbuka</a></small></p></div>
 <iframe id="app" title="ji·wa Rumah Kursus Piano" allow="clipboard-write *; web-share *; fullscreen *"></iframe>
+
+<div id="sh" role="dialog" aria-modal="true" aria-labelledby="shT">
+  <div class="box">
+    <h2 id="shT">Kirim ke WhatsApp</h2>
+    <p>Ketuk <b>Kirim ke WhatsApp</b>, pilih <b>WhatsApp</b>, lalu pilih kontak orang tua. File ikut terlampir langsung.</p>
+    <img id="shImg" alt="Pratinjau file">
+    <div id="shPdf" class="pdf"></div>
+    <button id="kirim">Kirim ke WhatsApp</button>
+    <a id="simpan" class="b" download>Simpan ke HP</a>
+    <button id="tutup">Tutup</button>
+  </div>
+</div>
+
 <script>
 // Alamat aplikasi (Apps Script). Ganti di sini kalau suatu saat linknya berubah.
 var APP = 'https://script.google.com/macros/s/AKfycbyzZjuZ5aERmiklMgtv4OMMQbhutFj7Q96vUKnO868YuIMvcTnVXIz2_AarruMfRnf3/exec';
@@ -27,6 +50,40 @@ var f = document.getElementById('app');
 f.onload = function () { document.getElementById('ld').style.display = 'none'; };
 f.src = tujuan; // aplikasi dibuka di dalam halaman ini, jadi alamat di browser tetap link GitHub
 document.getElementById('go').href = tujuan;
+
+// Berbagi file (gambar/PDF invoice & laporan) langsung ke WhatsApp.
+// Google memblokir fitur ini di dalam Apps Script, jadi aplikasi mengirim filenya ke halaman ini.
+var sh = document.getElementById('sh'), file = null, teks = '', url = '';
+function dariAplikasi(o) { try { var h = new URL(o).hostname; return /\.googleusercontent\.com$/.test(h) || h === 'script.google.com'; } catch (e) { return false; } }
+function tutup() { sh.classList.remove('on'); if (url) URL.revokeObjectURL(url); url = ''; file = null; }
+function bagikan() {
+  if (!file) return;
+  var data = { files: [file], text: teks };
+  if (navigator.canShare && navigator.canShare(data)) {
+    navigator.share(data).then(tutup).catch(function (e) { if (e && e.name !== 'AbortError') alertKecil(); });
+  } else alertKecil();
+}
+function alertKecil() {
+  document.querySelector('#sh p').innerHTML = 'Browser ini belum bisa melampirkan file langsung. Ketuk <b>Simpan ke HP</b>, lalu lampirkan file itu di chat WhatsApp.';
+}
+window.addEventListener('message', function (e) {
+  var d = e.data;
+  if (!d || d.type !== 'jiwa-share' || !dariAplikasi(e.origin) || !(d.file instanceof Blob)) return;
+  e.source.postMessage({ type: 'jiwa-share-ok' }, e.origin);
+  file = d.file instanceof File ? d.file : new File([d.file], d.name || 'invoice.jpg', { type: d.file.type });
+  teks = d.text || '';
+  url = URL.createObjectURL(file);
+  var gambar = /^image\//.test(file.type);
+  var img = document.getElementById('shImg'), pdf = document.getElementById('shPdf');
+  img.style.display = gambar ? 'block' : 'none'; if (gambar) img.src = url;
+  pdf.style.display = gambar ? 'none' : 'block'; pdf.textContent = file.name;
+  var a = document.getElementById('simpan'); a.href = url; a.download = file.name;
+  document.querySelector('#sh p').innerHTML = 'Ketuk <b>Kirim ke WhatsApp</b>, pilih <b>WhatsApp</b>, lalu pilih kontak orang tua. File ikut terlampir langsung.';
+  sh.classList.add('on');
+  document.getElementById('kirim').focus();
+});
+document.getElementById('kirim').onclick = bagikan;
+document.getElementById('tutup').onclick = tutup;
 </script>
 </body>
 </html>
