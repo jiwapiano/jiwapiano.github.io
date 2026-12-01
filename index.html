@@ -58,30 +58,41 @@ function dariAplikasi(o) { try { var h = new URL(o).hostname; return /\.googleus
 function tutup() { sh.classList.remove('on'); if (url) URL.revokeObjectURL(url); url = ''; file = null; }
 function bagikan() {
   if (!file) return;
-  var data = { files: [file], text: teks };
+  // Hanya file yang dibagikan (tanpa teks): di sebagian HP, WhatsApp menolak file+teks sekaligus
+  // dan muncul "tidak bisa mengirim pesan kosong". Teks pesan disalin, tinggal tempel di kolom keterangan.
+  if (teks && navigator.clipboard) navigator.clipboard.writeText(teks).catch(function () {});
+  var data = { files: [file] };
   if (navigator.canShare && navigator.canShare(data)) {
     navigator.share(data).then(tutup).catch(function (e) { if (e && e.name !== 'AbortError') alertKecil(); });
   } else alertKecil();
 }
 function alertKecil() {
-  document.querySelector('#sh p').innerHTML = 'Browser ini belum bisa melampirkan file langsung. Ketuk <b>Simpan ke HP</b>, lalu lampirkan file itu di chat WhatsApp.';
+  document.querySelector('#sh p').innerHTML = 'Browser ini belum bisa melampirkan file langsung. Ketuk <b>Simpan ke HP</b>, lalu lampirkan file itu di chat WhatsApp.' +
+    (/SamsungBrowser/i.test(navigator.userAgent) ? ' Atau buka link ini di <b>Chrome</b>.' : '');
 }
 window.addEventListener('message', function (e) {
   var d = e.data;
   if (!d || d.type !== 'jiwa-share' || !dariAplikasi(e.origin) || !(d.file instanceof Blob)) return;
   e.source.postMessage({ type: 'jiwa-share-ok' }, e.origin);
-  file = d.file instanceof File ? d.file : new File([d.file], d.name || 'invoice.jpg', { type: d.file.type });
   teks = d.text || '';
+  var tipe = d.file.type || (/\.pdf$/i.test(d.name) ? 'application/pdf' : 'image/jpeg');
+  var nama = String(d.name || 'invoice.jpg').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/-+/g, '-');
+  // File dibuat ulang di halaman ini supaya pasti terbaca oleh WhatsApp
+  d.file.arrayBuffer().then(function (buf) { tampil(new File([buf], nama, { type: tipe })); });
+});
+function tampil(f) {
+  file = f;
   url = URL.createObjectURL(file);
   var gambar = /^image\//.test(file.type);
   var img = document.getElementById('shImg'), pdf = document.getElementById('shPdf');
   img.style.display = gambar ? 'block' : 'none'; if (gambar) img.src = url;
   pdf.style.display = gambar ? 'none' : 'block'; pdf.textContent = file.name;
   var a = document.getElementById('simpan'); a.href = url; a.download = file.name;
-  document.querySelector('#sh p').innerHTML = 'Ketuk <b>Kirim ke WhatsApp</b>, pilih <b>WhatsApp</b>, lalu pilih kontak orang tua. File ikut terlampir langsung.';
+  document.querySelector('#sh p').innerHTML = 'Ketuk <b>Kirim ke WhatsApp</b>, pilih <b>WhatsApp</b>, lalu pilih kontak orang tua. File ikut terlampir langsung.' +
+    (teks ? ' Teks pesan otomatis disalin. Kalau mau, tempel di kolom keterangan sebelum kirim.' : '');
   sh.classList.add('on');
   document.getElementById('kirim').focus();
-});
+}
 document.getElementById('kirim').onclick = bagikan;
 document.getElementById('tutup').onclick = tutup;
 </script>
