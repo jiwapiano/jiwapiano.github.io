@@ -7,46 +7,16 @@
 <meta name="apple-mobile-web-app-title" content="ji·wa">
 <title>ji·wa · Rumah Kursus Piano</title>
 <style>
-html,body{margin:0;height:100%;background:#fbf4f4;overflow:hidden;font-family:system-ui,sans-serif}
+html,body{margin:0;height:100%;background:#fbf4f4;overflow:hidden}
 #app{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
 #ld{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:16px;
-font:600 16px system-ui,sans-serif;background:linear-gradient(150deg,#cf2e3d,#a11b2b 60%,#7e1220);color:#fff}
+font:600 16px system-ui,sans-serif;color:#a11b2b;background:linear-gradient(150deg,#cf2e3d,#a11b2b 60%,#7e1220);color:#fff}
 #ld a{color:#ffe1e3}
-#sh{position:fixed;inset:0;z-index:5;background:rgba(38,20,22,.6);display:none;align-items:flex-end;justify-content:center}
-#sh.on{display:flex}
-#sh .box{background:#fff;width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:18px 16px 22px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;max-height:92vh}
-#sh h2{margin:0;font-size:18px;color:#261416}
-#sh p{margin:0;font-size:13px;color:#6a5558}
-#sh img{width:100%;max-height:46vh;object-fit:contain;border-radius:14px;background:#f6ecec}
-#sh .pdf{padding:18px;border-radius:14px;background:#f6ecec;color:#6a5558;font-size:14px;text-align:center}
-#sh button,#sh a.b{display:block;width:100%;box-sizing:border-box;border:0;border-radius:14px;padding:14px;font:700 15px system-ui,sans-serif;text-align:center;text-decoration:none;cursor:pointer}
-#kirim{background:linear-gradient(150deg,#cf2e3d,#a11b2b);color:#fff}
-#simpan,#chat,#tutup{background:#fbf0f0;color:#a11b2b;margin-bottom:6px}
-#cara2{border-top:1px solid #f1e4e4;padding-top:6px}
 </style>
 </head>
 <body>
 <div id="ld"><p>Membuka ji·wa…<br><small><a id="go" href="#">Ketuk di sini kalau tidak terbuka</a></small></p></div>
 <iframe id="app" title="ji·wa Rumah Kursus Piano" allow="clipboard-write *; web-share *; fullscreen *"></iframe>
-
-<div id="sh" role="dialog" aria-modal="true" aria-labelledby="shT">
-  <div class="box">
-    <h2 id="shT">Kirim ke WhatsApp</h2>
-    <p>Ketuk <b>Kirim ke WhatsApp</b>, pilih <b>WhatsApp</b>, lalu pilih kontak orang tua. File ikut terlampir langsung.</p>
-    <img id="shImg" alt="Pratinjau file">
-    <div id="shPdf" class="pdf"></div>
-    <button id="kirim">Kirim ke WhatsApp</button>
-    <div id="cara2">
-      <p style="margin:6px 0 8px"><b>Kalau WhatsApp bilang "pesan kosong":</b> pakai 2 langkah ini.</p>
-      <a id="simpan" class="b" download>1. Simpan gambar ke HP</a>
-      <a id="chat" class="b" target="_blank" rel="noopener">2. Buka chat WhatsApp orang tua</a>
-      <p style="margin-top:6px">Di chat, ketuk ikon lampiran (klip/kamera) lalu pilih gambar yang baru disimpan. Teks pesan sudah terisi.</p>
-    </div>
-    <button id="tutup">Tutup</button>
-    <p id="info" style="font-size:11px;opacity:.7"></p>
-  </div>
-</div>
-
 <script>
 // Alamat aplikasi (Apps Script). Ganti di sini kalau suatu saat linknya berubah.
 var APP = 'https://script.google.com/macros/s/AKfycbyzZjuZ5aERmiklMgtv4OMMQbhutFj7Q96vUKnO868YuIMvcTnVXIz2_AarruMfRnf3/exec';
@@ -57,62 +27,6 @@ var f = document.getElementById('app');
 f.onload = function () { document.getElementById('ld').style.display = 'none'; };
 f.src = tujuan; // aplikasi dibuka di dalam halaman ini, jadi alamat di browser tetap link GitHub
 document.getElementById('go').href = tujuan;
-
-// Berbagi file (gambar/PDF invoice & laporan) langsung ke WhatsApp.
-// Google memblokir fitur ini di dalam Apps Script, jadi aplikasi mengirim filenya ke halaman ini.
-var sh = document.getElementById('sh'), file = null, teks = '', url = '', hp = '';
-var samsung = /SamsungBrowser/i.test(navigator.userAgent);
-function dariAplikasi(o) { try { var h = new URL(o).hostname; return /\.googleusercontent\.com$/.test(h) || h === 'script.google.com'; } catch (e) { return false; } }
-function tutup() { sh.classList.remove('on'); if (url) URL.revokeObjectURL(url); url = ''; file = null; }
-function bagikan() {
-  if (!file) return;
-  // Hanya file yang dibagikan (tanpa teks): di sebagian HP, WhatsApp menolak file+teks sekaligus
-  // dan muncul "tidak bisa mengirim pesan kosong". Teks pesan disalin, tinggal tempel di kolom keterangan.
-  if (teks && navigator.clipboard) navigator.clipboard.writeText(teks).catch(function () {});
-  var data = { files: [file] };
-  if (navigator.canShare && navigator.canShare(data)) {
-    navigator.share(data).catch(function (e) { if (e && e.name !== 'AbortError') alertKecil(); });
-  } else alertKecil();
-}
-function alertKecil() {
-  document.querySelector('#sh p').innerHTML = 'Browser ini belum bisa melampirkan file langsung. Pakai 2 langkah di bawah: simpan gambar, lalu buka chat WhatsApp orang tua dan lampirkan gambarnya.' +
-    (samsung ? ' Atau buka link ini di <b>Chrome</b>.' : '');
-}
-window.addEventListener('message', function (e) {
-  var d = e.data;
-  if (!d || d.type !== 'jiwa-share' || !dariAplikasi(e.origin) || !(d.file instanceof Blob)) return;
-  e.source.postMessage({ type: 'jiwa-share-ok' }, e.origin);
-  teks = d.text || '';
-  hp = String(d.phone || '').replace(/\D/g, '');
-  var tipe = d.file.type || (/\.pdf$/i.test(d.name) ? 'application/pdf' : 'image/jpeg');
-  var nama = String(d.name || 'invoice.jpg').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/-+/g, '-');
-  // File dibuat ulang di halaman ini supaya pasti terbaca oleh WhatsApp
-  d.file.arrayBuffer().then(function (buf) { tampil(new File([buf], nama, { type: tipe })); });
-});
-function tampil(f) {
-  file = f;
-  url = URL.createObjectURL(file);
-  var gambar = /^image\//.test(file.type);
-  var img = document.getElementById('shImg'), pdf = document.getElementById('shPdf');
-  img.style.display = gambar ? 'block' : 'none'; if (gambar) img.src = url;
-  pdf.style.display = gambar ? 'none' : 'block'; pdf.textContent = file.name;
-  var a = document.getElementById('simpan'); a.href = url; a.download = file.name;
-  var c = document.getElementById('chat');
-  c.href = (hp ? 'https://wa.me/' + hp : 'https://wa.me/') + (teks ? '?text=' + encodeURIComponent(teks) : '');
-  c.textContent = hp ? '2. Buka chat WhatsApp orang tua' : '2. Buka WhatsApp';
-  // Samsung Internet sering gagal melampirkan file ke WhatsApp: langsung pakai cara 2 langkah
-  document.getElementById('kirim').style.display = samsung ? 'none' : 'block';
-  document.querySelector('#sh p').innerHTML = samsung
-    ? 'Browser Samsung Internet belum bisa melampirkan file langsung ke WhatsApp. Pakai 2 langkah di bawah, atau buka link ini di <b>Chrome</b>.'
-    : 'Ketuk <b>Kirim ke WhatsApp</b>, pilih <b>WhatsApp</b>, lalu pilih kontak orang tua. File ikut terlampir langsung.' +
-      (teks ? ' Teks pesan otomatis disalin, tempel di kolom keterangan kalau perlu.' : '');
-  var m = navigator.userAgent.match(/(SamsungBrowser|Chrome|Firefox|Version)\/([\d.]+)/);
-  document.getElementById('info').textContent = 'Info: ' + (m ? m[1].replace('Version', 'Safari') + ' ' + m[2].split('.')[0] : 'browser lain') + ' · ' + file.type + ' · ' + Math.round(file.size / 1024) + ' KB';
-  sh.classList.add('on');
-  document.getElementById('kirim').focus();
-}
-document.getElementById('kirim').onclick = bagikan;
-document.getElementById('tutup').onclick = tutup;
 </script>
 </body>
 </html>
